@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <script src="/js/csrf.js"></script>
+    <title>考勤管理</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background: #f5f5f5; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 { color: #333; }
+        a { text-decoration: none; color: #3498db; }
+        table { width: 100%; border-collapse: collapse; background: white; margin-top: 20px; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #ddd; font-size: 13px; }
+        th { background: #f8f9fa; }
+        .btn { padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; margin-right: 3px; }
+        .btn-checkin { background: #27ae60; color: white; }
+        .btn-checkout { background: #3498db; color: white; }
+        .btn-reassign { background: #f39c12; color: white; }
+        .btn-detect { background: #9b59b6; color: white; }
+        .filter { margin-bottom: 20px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .filter input, .filter select { padding: 7px; border: 1px solid #ddd; border-radius: 4px; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 1000; }
+        .modal.show { display: flex; }
+        .modal-content { background: white; padding: 24px; border-radius: 8px; width: 380px; }
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; margin-bottom: 4px; font-size: 13px; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; font-size: 13px; }
+        .close { float: right; cursor: pointer; font-size: 20px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>考勤管理</h1>
+        <a href="/index">返回首页</a>
+        
+        <div class="filter">
+            <input type="date" id="startDate">
+            <input type="date" id="endDate">
+            <select id="statusFilter" onchange="loadAttendance()">
+                <option value="">全部状态</option>
+                <option value="APPROVED">已确认</option>
+            </select>
+            <button class="btn btn-checkin" onclick="checkIn()">签到</button>
+            <button class="btn btn-checkout" onclick="checkOut()">签离</button>
+            <button class="btn btn-detect" onclick="detectAbsence()">缺勤检测</button>
+            <button class="btn" style="background:#8e44ad;color:white;" onclick="showPrintPreview()">打印</button>
+            <button class="btn" onclick="loadAttendance()" style="background:#7f8c8d;color:white;">刷新</button>
+        </div>
+        
+        <table id="attendanceTable">
+            <thead>
+                <tr><th>日期</th><th>员工</th><th>类型</th><th>签到</th><th>签离</th><th>迟到(分)</th><th>缺勤</th><th>罚款</th><th>原因</th><th>状态</th><th>审批人</th><th>操作</th></tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+        
+        <div class="modal" id="reassignModal">
+            <div class="modal-content">
+                <span class="close" onclick="hideReassignModal()">&times;</span>
+                <h2>更改考勤类型</h2>
+                <form id="reassignForm">
+                    <input type="hidden" id="reassignId">
+                    <div class="form-group"><label>类型</label><select id="reassignTypeId"></select></div>
+                    <div class="form-group"><label>原因</label><textarea id="reassignReason" required></textarea></div>
+                    <button type="submit" class="btn btn-reassign" style="width:100%">确认更改</button>
+                </form>
+            </div>
+        </div>
+        
+        <div class="modal" id="printModal">
+            <div class="modal-content" style="width:760px;max-height:80vh;overflow-y:auto;">
+                <span class="close" onclick="hidePrintPreview()">&times;</span>
+                <h2>打印预览</h2>
+                <table style="width:100%;border-collapse:collapse;margin:10px 0;">
+                    <thead id="printTableHead"></thead>
+                    <tbody id="printTableBody"></tbody>
+                </table>
+                <button class="btn btn-detect" onclick="downloadAttendancePdf()" style="width:100%;margin-top:10px;">下载PDF</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 从sessionStorage读取首页日期作为默认值
+        let globalYear = sessionStorage.getItem('globalYear');
+        let globalMonth = sessionStorage.getItem('globalMonth');
+        if (!globalYear) { const d = new Date(); globalYear = d.getFullYear(); globalMonth = d.getMonth() + 1; }
+        document.getElementById('startDate').value = globalYear + '-' + String(globalMonth).padStart(2,'0') + '-01';
+        document.getElementById('endDate').value = globalYear + '-' + String(globalMonth).padStart(2,'0') + '-' + new Date(globalYear, globalMonth, 0).getDate();
+        
+        function loadAttendance() {
+            const start = document.getElementById('startDate').value;
+            const end = document.getElementById('endDate').value;
+            const status = document.getElementById('statusFilter').value;
+            
+            let url = '/api/attendance';
+            if (start && end) url = `/api/attendance/date-range?startDate=${start}&endDate=${end}`;
+            else if (status) url = '/api/attendance/status/' + status;
+            
+            fetch(url)
+                .then(res => res.json())
+                .then(data => {
+                    const tbody = document.getElementById('attendanceTable').querySelector('tbody');
+                    tbody.innerHTML = (data.data || []).map(a => {
+                        const statusText = '已确认';
+                        return `
+                        <tr>
+                            <td>${a.attendanceDate}</td>
+                            <td>${a.employeeName || a.employeeId}</td>
+                            <td>${a.typeName || '正常'}</td>
+                            <td>${a.checkInTime || '-'}</td>
+                            <td>${a.checkOutTime || '-'}</td>
+                            <td>${a.lateMinutes || 0}</td>
+                            <td>${a.isAbsent ? '<span style="color:red;">是</span>' : '否'}</td>
+                            <td>${a.fineAmount || 0}</td>
+                            <td>${a.leaveReason || '-'}</td>
+                            <td>${statusText}</td>
+                            <td>${a.approverName || '-'}</td>
+                            <td>
+                                ${a.isAbsent ? `<button class="btn btn-reassign" onclick="showReassign(${a.id})">更改</button>` : ''}
+                            </td>
+                        </tr>`;
+                    }).join('');
+                });
+        }
+        
+        function loadTypes() {
+            fetch('/api/attendance/types')
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('reassignTypeId').innerHTML = data.data.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+                });
+        }
+        
+        function checkIn() {
+            fetch('/api/attendance/check-in', { method: 'POST' })
+                .then(res => res.json()).then(data => { alert(data.message); loadAttendance(); });
+        }
+        
+        function checkOut() {
+            fetch('/api/attendance/check-out', { method: 'POST' })
+                .then(res => res.json()).then(data => { alert(data.message); loadAttendance(); });
+        }
+        
+        function detectAbsence() {
+            if (confirm('确定要执行缺勤检测吗？')) {
+                fetch('/api/attendance/detect-absence', { method: 'POST' })
+                    .then(res => res.json()).then(data => { alert(data.message); loadAttendance(); });
+            }
+        }
+        
+        function showReassign(id) {
+            document.getElementById('reassignId').value = id;
+            document.getElementById('reassignReason').value = '';
+            document.getElementById('reassignModal').classList.add('show');
+        }
+        
+        function hideReassignModal() {
+            document.getElementById('reassignModal').classList.remove('show');
+        }
+        
+        document.getElementById('reassignForm').onsubmit = function(e) {
+            e.preventDefault();
+            const id = document.getElementById('reassignId').value;
+            const typeId = document.getElementById('reassignTypeId').value;
+            const reason = document.getElementById('reassignReason').value;
+            
+            fetch(`/api/attendance/${id}/reassign?typeId=${typeId}&reason=${encodeURIComponent(reason)}`, { method: 'PUT' })
+                .then(res => res.json()).then(data => {
+                    alert(data.message);
+                    hideReassignModal();
+                    loadAttendance();
+                });
+        };
+        
+        loadTypes();
+        loadAttendance();
+        
+        function showPrintPreview() {
+            const tbody = document.getElementById('attendanceTable').querySelector('tbody');
+            const rows = tbody.querySelectorAll('tr');
+            if (rows.length === 0) { alert('没有可打印的数据'); return; }
+            document.getElementById('printTableHead').innerHTML = document.getElementById('attendanceTable').querySelector('thead').innerHTML;
+            document.getElementById('printTableBody').innerHTML = '';
+            rows.forEach(row => {
+                const newRow = document.createElement('tr');
+                row.querySelectorAll('td').forEach(cell => {
+                    const td = document.createElement('td');
+                    td.textContent = cell.textContent;
+                    td.style.cssText = 'padding:6px;border-bottom:1px solid #ddd;font-size:12px;';
+                    newRow.appendChild(td);
+                });
+                document.getElementById('printTableBody').appendChild(newRow);
+            });
+            document.getElementById('printModal').classList.add('show');
+        }
+        
+        function hidePrintPreview() { document.getElementById('printModal').classList.remove('show'); }
+        
+        function downloadAttendancePdf() {
+            const start = document.getElementById('startDate').value;
+            const end = document.getElementById('endDate').value;
+            window.open('/api/attendance/download-pdf?startDate=' + start + '&endDate=' + end, '_blank');
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hr.hr_system.mapper.AttendanceTypeMapper">
+    <resultMap id="attendanceTypeMap" type="com.hr.hr_system.entity.AttendanceType">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="description" column="description"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+    
+    <select id="findAll" resultMap="attendanceTypeMap">
+        SELECT * FROM attendance_type ORDER BY id
+    </select>
+    
+    <select id="findById" resultMap="attendanceTypeMap">
+        SELECT * FROM attendance_type WHERE id = #{id}
+    </select>
+    
+    <select id="findByName" resultMap="attendanceTypeMap">
+        SELECT * FROM attendance_type WHERE name = #{name}
+    </select>
+    
+    <insert id="insert" parameterType="com.hr.hr_system.entity.AttendanceType">
+        INSERT INTO attendance_type (name, description) VALUES (#{name}, #{description})
+    </insert>
+    
+    <update id="update" parameterType="com.hr.hr_system.entity.AttendanceType">
+        UPDATE attendance_type SET name = #{name}, description = #{description} WHERE id = #{id}
+    </update>
+    
+    <delete id="delete">
+        DELETE FROM attendance_type WHERE id = #{id}
+    </delete>
+</mapper>

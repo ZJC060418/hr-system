@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hr.hr_system.mapper.RoleMapper">
+    <resultMap id="roleMap" type="com.hr.hr_system.entity.Role">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="description" column="description"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+    
+    <select id="findAll" resultMap="roleMap">
+        SELECT * FROM role ORDER BY id
+    </select>
+    
+    <select id="findById" resultMap="roleMap">
+        SELECT * FROM role WHERE id = #{id}
+    </select>
+    
+    <select id="findByName" resultMap="roleMap">
+        SELECT * FROM role WHERE name = #{name}
+    </select>
+    
+    <insert id="insert" parameterType="com.hr.hr_system.entity.Role">
+        INSERT INTO role (name, description) VALUES (#{name}, #{description})
+    </insert>
+    
+    <update id="update" parameterType="com.hr.hr_system.entity.Role">
+        UPDATE role SET name = #{name}, description = #{description} WHERE id = #{id}
+    </update>
+    
+    <delete id="delete">
+        DELETE FROM role WHERE id = #{id}
+    </delete>
+</mapper>

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <script src="/js/csrf.js"></script>
+    <title>工资管理</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background: #f5f5f5; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 { color: #333; }
+        a { text-decoration: none; color: #3498db; }
+        table { width: 100%; border-collapse: collapse; background: white; margin-top: 20px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; font-size: 13px; }
+        th { background: #f8f9fa; }
+        .btn { padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; margin-right: 3px; }
+        .btn-calculate { background: #27ae60; color: white; }
+        .btn-publish { background: #e67e22; color: white; }
+        .btn-bonus { background: #f39c12; color: white; }
+        .filter { margin-bottom: 20px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .filter input, .filter select { padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 1000; }
+        .modal.show { display: flex; }
+        .modal-content { background: white; padding: 24px; border-radius: 8px; width: 320px; }
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; margin-bottom: 4px; }
+        .form-group input { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        .close { float: right; cursor: pointer; font-size: 20px; }
+        .status-calc { color: #f39c12; }
+        .status-pub { color: #27ae60; }
+        .status-paid { color: #3498db; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>工资管理</h1>
+        <a href="/index">返回首页</a>
+        
+        <div class="filter">
+            <input type="number" id="year" placeholder="年份">
+            <input type="number" id="month" placeholder="月份">
+            <button class="btn btn-calculate" onclick="calculateAll()">计算工资</button>
+            <button class="btn btn-publish" onclick="publishAll()">发布工资</button>
+            <button class="btn" style="background:#8e44ad;color:white;" onclick="showPrintPreview()">打印</button>
+            <button class="btn" onclick="loadSalary()" style="background:#7f8c8d;color:white;">刷新</button>
+        </div>
+        
+        <table id="salaryTable">
+            <thead>
+                <tr><th>月份</th><th>员工</th><th>基本工资</th><th>奖金</th><th>扣款</th><th>罚款</th><th>实发工资</th><th>状态</th><th>审批时间</th><th>操作</th></tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+        
+        <div class="modal" id="bonusModal">
+            <div class="modal-content">
+                <span class="close" onclick="hideBonusModal()">&times;</span>
+                <h2>设置奖金</h2>
+                <form id="bonusForm">
+                    <div class="form-group"><label>当前奖金</label><input type="text" id="currentBonus" disabled></div>
+                    <div class="form-group"><label>新奖金金额</label><input type="number" id="newBonus" step="0.01" required></div>
+                    <button type="submit" class="btn btn-bonus" style="width:100%">保存</button>
+                </form>
+            </div>
+        </div>
+        
+        <div class="modal" id="printModal">
+            <div class="modal-content" style="width:760px;max-height:80vh;overflow-y:auto;">
+                <span class="close" onclick="hidePrintPreview()">&times;</span>
+                <h2>打印预览</h2>
+                <table style="width:100%;border-collapse:collapse;margin:10px 0;">
+                    <thead id="printTableHead"></thead>
+                    <tbody id="printTableBody"></tbody>
+                </table>
+                <button class="btn btn-publish" onclick="downloadSalaryPdf()" style="width:100%;margin-top:10px;">下载PDF</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let currentSalaryId = null;
+        
+        let globalYear = sessionStorage.getItem('globalYear');
+        let globalMonth = sessionStorage.getItem('globalMonth');
+        if (!globalYear) { const d = new Date(); globalYear = d.getFullYear(); globalMonth = d.getMonth() + 1; }
+        document.getElementById('year').value = globalYear;
+        document.getElementById('month').value = globalMonth;
+        
+        function loadSalary() {
+            const year = document.getElementById('year').value;
+            const month = document.getElementById('month').value;
+            let url = '/api/salary';
+            if (year && month) {
+                url = `/api/salary/month?salaryMonth=${year}-${String(month).padStart(2, '0')}-01`;
+            }
+            fetch(url).then(res => res.json()).then(data => {
+                const salaries = data.data || [];
+                const tbody = document.getElementById('salaryTable').querySelector('tbody');
+                Promise.all(salaries.map(s =>
+                    fetch('/api/salary/' + s.id + '/can-modify')
+                        .then(r => r.json()).then(d => ({ ...s, canModify: d.data }))
+                )).then(enriched => {
+                    tbody.innerHTML = enriched.map(s => {
+                        const statusMap = { 'CALCULATED': '<span class="status-calc">未发布</span>', 'PUBLISHED': '<span class="status-pub">已发布</span>', 'PAID': '<span class="status-paid">已发放</span>' };
+                        return `<tr>
+                            <td>${s.salaryMonth}</td><td>${s.employeeName || s.employeeId}</td>
+                            <td>${s.baseSalary}</td><td>${s.bonus || 0}</td>
+                            <td>${s.deduction || 0}</td><td>${s.fine || 0}</td>
+                            <td>${s.netSalary}</td><td>${statusMap[s.status] || s.status}</td>
+                            <td>${s.approveTime || '-'}</td>
+                            <td>${s.canModify ? `<button class="btn btn-bonus" onclick="showBonusModal(${s.id}, ${s.bonus || 0})">设置奖金</button>` : ''}</td>
+                        </tr>`;
+                    }).join('');
+                });
+            });
+        }
+        
+        function calculateAll() {
+            const year = document.getElementById('year').value;
+            const month = document.getElementById('month').value;
+            fetch(`/api/salary/calculate-all?year=${year}&month=${month}`, { method: 'POST' })
+                .then(res => res.json()).then(data => { alert(data.message); loadSalary(); });
+        }
+        
+        function publishAll() {
+            const year = document.getElementById('year').value;
+            const month = document.getElementById('month').value;
+            if (confirm('确定要发布本月所有工资吗？')) {
+                fetch(`/api/salary/publish-all?year=${year}&month=${month}`, { method: 'POST' })
+                    .then(res => res.json()).then(data => { alert(data.message); loadSalary(); });
+            }
+        }
+        
+        function showBonusModal(id, currentBonus) {
+            currentSalaryId = id;
+            document.getElementById('currentBonus').value = currentBonus;
+            document.getElementById('newBonus').value = '';
+            document.getElementById('bonusModal').classList.add('show');
+        }
+        function hideBonusModal() { document.getElementById('bonusModal').classList.remove('show'); }
+        
+        document.getElementById('bonusForm').onsubmit = function(e) {
+            e.preventDefault();
+            const bonus = document.getElementById('newBonus').value;
+            if (bonus && currentSalaryId) {
+                fetch(`/api/salary/${currentSalaryId}/bonus`, {
+                    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ bonus: parseFloat(bonus) })
+                }).then(res => res.json()).then(data => { alert(data.message); hideBonusModal(); loadSalary(); });
+            }
+        };
+        
+        function showPrintPreview() {
+            const tbody = document.getElementById('salaryTable').querySelector('tbody');
+            const rows = tbody.querySelectorAll('tr');
+            if (rows.length === 0) { alert('没有可打印的数据'); return; }
+            document.getElementById('printTableHead').innerHTML = document.getElementById('salaryTable').querySelector('thead').innerHTML;
+            document.getElementById('printTableBody').innerHTML = '';
+            rows.forEach(row => {
+                const newRow = document.createElement('tr');
+                row.querySelectorAll('td').forEach(cell => {
+                    const td = document.createElement('td');
+                    td.textContent = cell.textContent;
+                    td.style.cssText = 'padding:6px;border-bottom:1px solid #ddd;font-size:12px;';
+                    newRow.appendChild(td);
+                });
+                document.getElementById('printTableBody').appendChild(newRow);
+            });
+            document.getElementById('printModal').classList.add('show');
+        }
+        
+        function hidePrintPreview() { document.getElementById('printModal').classList.remove('show'); }
+        
+        function downloadSalaryPdf() {
+            const year = document.getElementById('year').value;
+            const month = document.getElementById('month').value;
+            window.open('/api/salary/download-pdf?year=' + year + '&month=' + month, '_blank');
+        }
+        
+        loadSalary();
+    </script>
+</body>
+</html>

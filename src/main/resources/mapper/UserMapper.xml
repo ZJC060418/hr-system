@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hr.hr_system.mapper.UserMapper">
+    <resultMap id="userMap" type="com.hr.hr_system.entity.User">
+        <id property="id" column="id"/>
+        <result property="username" column="username"/>
+        <result property="password" column="password"/>
+        <result property="employeeId" column="employee_id"/>
+        <result property="enabled" column="enabled"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+        <result property="employeeName" column="employee_name"/>
+    </resultMap>
+    
+    <select id="findAll" resultMap="userMap">
+        SELECT u.*, e.name as employee_name 
+        FROM user u 
+        LEFT JOIN employee e ON u.employee_id = e.id 
+        ORDER BY u.id
+    </select>
+    
+    <select id="findById" resultMap="userMap">
+        SELECT u.*, e.name as employee_name 
+        FROM user u 
+        LEFT JOIN employee e ON u.employee_id = e.id 
+        WHERE u.id = #{id}
+    </select>
+    
+    <select id="findByUsername" resultMap="userMap">
+        SELECT u.*, e.name as employee_name 
+        FROM user u 
+        LEFT JOIN employee e ON u.employee_id = e.id 
+        WHERE u.username = #{username}
+    </select>
+    
+    <select id="findByEmployeeId" resultMap="userMap">
+        SELECT u.*, e.name as employee_name 
+        FROM user u 
+        LEFT JOIN employee e ON u.employee_id = e.id 
+        WHERE u.employee_id = #{employeeId}
+    </select>
+    
+    <insert id="insert" parameterType="com.hr.hr_system.entity.User" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO user (username, password, employee_id, enabled) VALUES (#{username}, #{password}, #{employeeId}, #{enabled})
+    </insert>
+    
+    <update id="update" parameterType="com.hr.hr_system.entity.User">
+        UPDATE user SET username = #{username}, password = #{password}, employee_id = #{employeeId}, enabled = #{enabled} WHERE id = #{id}
+    </update>
+    
+    <delete id="delete">
+        DELETE FROM user WHERE id = #{id}
+    </delete>
+</mapper>

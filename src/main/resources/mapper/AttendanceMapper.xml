@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hr.hr_system.mapper.AttendanceMapper">
+    <resultMap id="attendanceMap" type="com.hr.hr_system.entity.Attendance">
+        <id property="id" column="id"/>
+        <result property="employeeId" column="employee_id"/>
+        <result property="attendanceDate" column="attendance_date"/>
+        <result property="checkInTime" column="check_in_time"/>
+        <result property="checkOutTime" column="check_out_time"/>
+        <result property="typeId" column="type_id"/>
+        <result property="status" column="status"/>
+        <result property="leaveReason" column="leave_reason"/>
+        <result property="approverId" column="approver_id"/>
+        <result property="approveTime" column="approve_time"/>
+        <result property="lateMinutes" column="late_minutes"/>
+        <result property="isAbsent" column="is_absent"/>
+        <result property="fineAmount" column="fine_amount"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+        <result property="employeeName" column="employee_name"/>
+        <result property="typeName" column="type_name"/>
+        <result property="approverName" column="approver_name"/>
+    </resultMap>
+    
+    <select id="findAll" resultMap="attendanceMap">
+        SELECT a.*, e.name as employee_name, at.name as type_name, ap.name as approver_name 
+        FROM attendance a 
+        LEFT JOIN employee e ON a.employee_id = e.id 
+        LEFT JOIN attendance_type at ON a.type_id = at.id 
+        LEFT JOIN employee ap ON a.approver_id = ap.id 
+        ORDER BY a.attendance_date DESC, a.id
+    </select>
+    
+    <select id="findByEmployeeId" resultMap="attendanceMap">
+        SELECT a.*, e.name as employee_name, at.name as type_name, ap.name as approver_name 
+        FROM attendance a 
+        LEFT JOIN employee e ON a.employee_id = e.id 
+        LEFT JOIN attendance_type at ON a.type_id = at.id 
+        LEFT JOIN employee ap ON a.approver_id = ap.id 
+        WHERE a.employee_id = #{employeeId}
+        ORDER BY a.attendance_date DESC, a.id
+    </select>
+    
+    <select id="findByDateRange" resultMap="attendanceMap">
+        SELECT a.*, e.name as employee_name, at.name as type_name, ap.name as approver_name 
+        FROM attendance a 
+        LEFT JOIN employee e ON a.employee_id = e.id 
+        LEFT JOIN attendance_type at ON a.type_id = at.id 
+        LEFT JOIN employee ap ON a.approver_id = ap.id 
+        WHERE a.attendance_date &gt;= #{startDate} AND a.attendance_date &lt;= #{endDate}
+        ORDER BY a.attendance_date DESC, a.id
+    </select>
+    
+    <select id="findByStatus" resultMap="attendanceMap">
+        SELECT a.*, e.name as employee_name, at.name as type_name, ap.name as approver_name 
+        FROM attendance a 
+        LEFT JOIN employee e ON a.employee_id = e.id 
+        LEFT JOIN attendance_type at ON a.type_id = at.id 
+        LEFT JOIN employee ap ON a.approver_id = ap.id 
+        WHERE a.status = #{status}
+        ORDER BY a.attendance_date DESC, a.id
+    </select>
+    
+    <select id="findByTypeId" resultMap="attendanceMap">
+        SELECT a.*, e.name as employee_name, at.name as type_name, ap.name as approver_name 
+        FROM attendance a 
+        LEFT JOIN employee e ON a.employee_id = e.id 
+        LEFT JOIN attendance_type at ON a.type_id = at.id 
+        LEFT JOIN employee ap ON a.approver_id = ap.id 
+        WHERE a.type_id = #{typeId}
+        ORDER BY a.attendance_date DESC, a.id
+    </select>
+    
+    <select id="findById" resultMap="attendanceMap">
+        SELECT a.*, e.name as employee_name, at.name as type_name, ap.name as approver_name 
+        FROM attendance a 
+        LEFT JOIN employee e ON a.employee_id = e.id 
+        LEFT JOIN attendance_type at ON a.type_id = at.id 
+        LEFT JOIN employee ap ON a.approver_id = ap.id 
+        WHERE a.id = #{id}
+    </select>
+    
+    <select id="findByEmployeeIdAndDate" resultMap="attendanceMap">
+        SELECT a.*, e.name as employee_name, at.name as type_name, ap.name as approver_name 
+        FROM attendance a 
+        LEFT JOIN employee e ON a.employee_id = e.id 
+        LEFT JOIN attendance_type at ON a.type_id = at.id 
+        LEFT JOIN employee ap ON a.approver_id = ap.id 
+        WHERE a.employee_id = #{employeeId} AND a.attendance_date = #{attendanceDate}
+    </select>
+    
+    <insert id="insert" parameterType="com.hr.hr_system.entity.Attendance">
+        INSERT INTO attendance (employee_id, attendance_date, check_in_time, check_out_time, type_id, status, leave_reason, approver_id, late_minutes, is_absent, fine_amount) 
+        VALUES (#{employeeId}, #{attendanceDate}, #{checkInTime}, #{checkOutTime}, #{typeId}, #{status}, #{leaveReason}, #{approverId}, #{lateMinutes}, #{isAbsent}, #{fineAmount})
+    </insert>
+    
+    <update id="update" parameterType="com.hr.hr_system.entity.Attendance">
+        UPDATE attendance 
+        SET check_in_time = #{checkInTime}, check_out_time = #{checkOutTime}, type_id = #{typeId}, status = #{status}, 
+            leave_reason = #{leaveReason}, approver_id = #{approverId}, approve_time = #{approveTime}, 
+            late_minutes = #{lateMinutes}, is_absent = #{isAbsent}, fine_amount = #{fineAmount}
+        WHERE id = #{id}
+    </update>
+    
+    <delete id="delete">
+        DELETE FROM attendance WHERE id = #{id}
+    </delete>
+    
+    <select id="countByEmployeeId" resultType="int">
+        SELECT COUNT(*) FROM attendance WHERE employee_id = #{employeeId}
+    </select>
+    
+    <select id="countByStatus" resultType="int">
+        SELECT COUNT(*) FROM attendance WHERE status = #{status}
+    </select>
+</mapper>

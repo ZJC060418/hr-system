@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hr.hr_system.mapper.EmployeeSkillMapper">
+    <resultMap id="employeeSkillMap" type="com.hr.hr_system.entity.EmployeeSkill">
+        <id property="id" column="id"/>
+        <result property="employeeId" column="employee_id"/>
+        <result property="skillId" column="skill_id"/>
+        <result property="proficiencyLevel" column="proficiency_level"/>
+        <result property="acquiredDate" column="acquired_date"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="skillName" column="skill_name"/>
+        <result property="employeeName" column="employee_name"/>
+    </resultMap>
+    
+    <select id="findAll" resultMap="employeeSkillMap">
+        SELECT es.*, s.name as skill_name, e.name as employee_name 
+        FROM employee_skill es 
+        LEFT JOIN skill s ON es.skill_id = s.id 
+        LEFT JOIN employee e ON es.employee_id = e.id 
+        ORDER BY es.id
+    </select>
+    
+    <select id="findByEmployeeId" resultMap="employeeSkillMap">
+        SELECT es.*, s.name as skill_name, e.name as employee_name 
+        FROM employee_skill es 
+        LEFT JOIN skill s ON es.skill_id = s.id 
+        LEFT JOIN employee e ON es.employee_id = e.id 
+        WHERE es.employee_id = #{employeeId}
+        ORDER BY es.id
+    </select>
+    
+    <select id="findBySkillId" resultMap="employeeSkillMap">
+        SELECT es.*, s.name as skill_name, e.name as employee_name 
+        FROM employee_skill es 
+        LEFT JOIN skill s ON es.skill_id = s.id 
+        LEFT JOIN employee e ON es.employee_id = e.id 
+        WHERE es.skill_id = #{skillId}
+        ORDER BY es.id
+    </select>
+    
+    <select id="findById" resultMap="employeeSkillMap">
+        SELECT es.*, s.name as skill_name, e.name as employee_name 
+        FROM employee_skill es 
+        LEFT JOIN skill s ON es.skill_id = s.id 
+        LEFT JOIN employee e ON es.employee_id = e.id 
+        WHERE es.id = #{id}
+    </select>
+    
+    <insert id="insert" parameterType="com.hr.hr_system.entity.EmployeeSkill">
+        INSERT INTO employee_skill (employee_id, skill_id, proficiency_level, acquired_date) 
+        VALUES (#{employeeId}, #{skillId}, #{proficiencyLevel}, #{acquiredDate})
+    </insert>
+    
+    <update id="update" parameterType="com.hr.hr_system.entity.EmployeeSkill">
+        UPDATE employee_skill SET proficiency_level = #{proficiencyLevel}, acquired_date = #{acquiredDate} WHERE id = #{id}
+    </update>
+    
+    <delete id="delete">
+        DELETE FROM employee_skill WHERE id = #{id}
+    </delete>
+    
+    <delete id="deleteByEmployeeId">
+        DELETE FROM employee_skill WHERE employee_id = #{employeeId}
+    </delete>
+</mapper>

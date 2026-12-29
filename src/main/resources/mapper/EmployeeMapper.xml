@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hr.hr_system.mapper.EmployeeMapper">
+    <resultMap id="employeeMap" type="com.hr.hr_system.entity.Employee">
+        <id property="id" column="id"/>
+        <result property="employeeNo" column="employee_no"/>
+        <result property="name" column="name"/>
+        <result property="gender" column="gender"/>
+        <result property="email" column="email"/>
+        <result property="phone" column="phone"/>
+        <result property="hireDate" column="hire_date"/>
+        <result property="levelId" column="level_id"/>
+        <result property="departmentId" column="department_id"/>
+        <result property="groupId" column="group_id"/>
+        <result property="status" column="status"/>
+        <result property="resignationDate" column="resignation_date"/>
+        <result property="address" column="address"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+        <result property="levelName" column="level_name"/>
+        <result property="departmentName" column="department_name"/>
+        <result property="groupName" column="group_name"/>
+    </resultMap>
+    
+    <sql id="employeeSelect">
+        SELECT e.*, el.name as level_name, d.name as department_name, eg.name as group_name 
+        FROM employee e 
+        LEFT JOIN employee_level el ON e.level_id = el.id 
+        LEFT JOIN department d ON e.department_id = d.id 
+        LEFT JOIN employee_group eg ON e.group_id = eg.id
+    </sql>
+    
+    <select id="findAll" resultMap="employeeMap">
+        <include refid="employeeSelect"/> ORDER BY e.id
+    </select>
+    
+    <select id="findByStatus" resultMap="employeeMap">
+        <include refid="employeeSelect"/> WHERE e.status = #{status} ORDER BY e.id
+    </select>
+    
+    <select id="findByDepartmentId" resultMap="employeeMap">
+        <include refid="employeeSelect"/> WHERE e.department_id = #{departmentId} ORDER BY e.id
+    </select>
+    
+    <select id="findByLevelId" resultMap="employeeMap">
+        <include refid="employeeSelect"/> WHERE e.level_id = #{levelId} ORDER BY e.id
+    </select>
+    
+    <select id="findByGroupId" resultMap="employeeMap">
+        <include refid="employeeSelect"/> WHERE e.group_id = #{groupId} ORDER BY e.id
+    </select>
+    
+    <select id="searchByName" resultMap="employeeMap">
+        <include refid="employeeSelect"/> WHERE e.name LIKE CONCAT('%', #{name}, '%') ORDER BY e.id
+    </select>
+    
+    <select id="findById" resultMap="employeeMap">
+        <include refid="employeeSelect"/> WHERE e.id = #{id}
+    </select>
+    
+    <select id="findByEmployeeNo" resultMap="employeeMap">
+        <include refid="employeeSelect"/> WHERE e.employee_no = #{employeeNo}
+    </select>
+    
+    <select id="findByEmail" resultMap="employeeMap">
+        <include refid="employeeSelect"/> WHERE e.email = #{email}
+    </select>
+    
+    <select id="findByPhone" resultMap="employeeMap">
+        <include refid="employeeSelect"/> WHERE e.phone = #{phone}
+    </select>
+    
+    <insert id="insert" parameterType="com.hr.hr_system.entity.Employee">
+        INSERT INTO employee (employee_no, name, gender, email, phone, hire_date, level_id, department_id, group_id, status, address) 
+        VALUES (#{employeeNo}, #{name}, #{gender}, #{email}, #{phone}, #{hireDate}, #{levelId}, #{departmentId}, #{groupId}, #{status}, #{address})
+    </insert>
+    
+    <update id="update" parameterType="com.hr.hr_system.entity.Employee">
+        UPDATE employee 
+        SET employee_no = #{employeeNo}, name = #{name}, gender = #{gender}, email = #{email}, phone = #{phone}, 
+            hire_date = #{hireDate}, level_id = #{levelId}, department_id = #{departmentId}, group_id = #{groupId}, status = #{status}, 
+            resignation_date = #{resignationDate}, address = #{address}
+        WHERE id = #{id}
+    </update>
+    
+    <delete id="delete">
+        DELETE FROM employee WHERE id = #{id}
+    </delete>
+    
+    <select id="countByStatus" resultType="int">
+        SELECT COUNT(*) FROM employee WHERE status = #{status}
+    </select>
+    
+    <select id="countByDepartmentId" resultType="int">
+        SELECT COUNT(*) FROM employee WHERE department_id = #{departmentId}
+    </select>
+</mapper>

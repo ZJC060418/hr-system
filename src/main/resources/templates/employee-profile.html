@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <script src="/js/csrf.js"></script>
+    <title>员工技能情况</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background: #f5f5f5; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1, h2 { color: #333; }
+        a { text-decoration: none; color: #3498db; }
+        a:hover { text-decoration: underline; }
+        table { width: 100%; border-collapse: collapse; background: white; margin-top: 15px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background: #f8f9fa; font-weight: bold; }
+        tr:hover { background: #f5f5f5; }
+        .btn { padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; margin-right: 4px; }
+        .btn-add { background: #27ae60; color: white; }
+        .btn-edit { background: #3498db; color: white; }
+        .btn-delete { background: #e74c3c; color: white; }
+        .section { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .selector { margin-bottom: 20px; }
+        .selector select, .selector input { padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
+        .selector button { padding: 8px 16px; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 1000; }
+        .modal.show { display: flex; }
+        .modal-content { background: white; padding: 30px; border-radius: 8px; width: 400px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        .close { float: right; cursor: pointer; font-size: 20px; }
+        .employee-info { background: #eaf2f8; padding: 15px; border-radius: 4px; margin-bottom: 20px; }
+        .employee-info span { margin-right: 20px; font-size: 14px; color: #2c3e50; }
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; color: white; }
+        .badge-beginner { background: #3498db; }
+        .badge-intermediate { background: #f39c12; }
+        .badge-advanced { background: #27ae60; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>员工技能情况</h1>
+        <a href="/index">返回首页</a> | <a href="/employees">返回员工管理</a>
+        
+        <div class="section" id="employeeInfo" style="display:none;">
+            <div class="employee-info" id="infoContent"></div>
+        </div>
+        
+        <div class="section" id="skillsSection" style="display:none;">
+            <h2>具备技能 <button class="btn btn-add" onclick="showSkillModal()" style="float:right;">添加技能</button></h2>
+            <table id="skillsTable">
+                <thead><tr><th>技能名称</th><th>熟练程度</th><th>获得日期</th><th>操作</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+        
+        <div class="section" id="trainingsSection" style="display:none;">
+            <h2>接受培训 <button class="btn btn-add" onclick="showTrainingModal()" style="float:right;">添加培训记录</button></h2>
+            <table id="trainingsTable">
+                <thead><tr><th>培训名称</th><th>描述</th><th>开始日期</th><th>结束日期</th><th>地点</th><th>成绩</th><th>结果</th><th>操作</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- 技能Modal -->
+    <div class="modal" id="skillModal">
+        <div class="modal-content">
+            <span class="close" onclick="hideSkillModal()">&times;</span>
+            <h2 id="skillModalTitle">添加技能</h2>
+            <form id="skillForm">
+                <input type="hidden" id="skillId">
+                <div class="form-group"><label>技能</label><select id="skillSelect"></select></div>
+                <div class="form-group"><label>熟练程度</label><select id="proficiencyLevel"><option>BEGINNER</option><option>INTERMEDIATE</option><option>ADVANCED</option></select></div>
+                <div class="form-group"><label>获得日期</label><input type="date" id="acquiredDate"></div>
+                <button type="submit" class="btn btn-add" style="width:100%">保存</button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- 培训Modal -->
+    <div class="modal" id="trainingModal">
+        <div class="modal-content">
+            <span class="close" onclick="hideTrainingModal()">&times;</span>
+            <h2 id="trainingModalTitle">添加培训记录</h2>
+            <form id="trainingForm">
+                <input type="hidden" id="trainingRecordId">
+                <div class="form-group"><label>培训</label><select id="trainingSelect"></select></div>
+                <div class="form-group"><label>结果</label><select id="trainingResult"><option>PASS</option><option>FAIL</option></select></div>
+                <div class="form-group"><label>成绩</label><input type="number" id="trainingScore" min="0" max="100"></div>
+                <button type="submit" class="btn btn-add" style="width:100%">保存</button>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        let currentEmployeeId = null;
+        
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('employeeId')) {
+            currentEmployeeId = urlParams.get('employeeId');
+            loadProfile();
+        } else {
+            document.getElementById('employeeInfo').style.display = 'block';
+            document.getElementById('infoContent').innerHTML = '<span style="color:#e74c3c;">缺少员工ID参数，请从员工管理页面进入。</span>';
+        }
+        
+        function loadProfile() {
+            if (!currentEmployeeId) { alert('缺少员工ID'); return; }
+            
+            fetch('/api/employees/' + currentEmployeeId)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.code === 200) {
+                        const e = data.data;
+                        document.getElementById('infoContent').innerHTML = 
+                            '<strong>' + e.name + '</strong>' +
+                            '<span>编号: ' + e.employeeNo + '</span>' +
+                            '<span>性别: ' + e.gender + '</span>' +
+                            '<span>部门: ' + e.departmentName + '</span>' +
+                            '<span>级别: ' + e.levelName + '</span>' +
+                            '<span>邮箱: ' + (e.email || '-') + '</span>' +
+                            '<span>电话: ' + (e.phone || '-') + '</span>';
+                        document.getElementById('employeeInfo').style.display = 'block';
+                    }
+                });
+            
+            fetch('/api/employee-profile/' + currentEmployeeId)
+                .then(res => res.json())
+                .then(data => {
+                    const profile = data.data;
+                    renderSkills(profile.skills || []);
+                    renderTrainings(profile.trainings || []);
+                    document.getElementById('skillsSection').style.display = 'block';
+                    document.getElementById('trainingsSection').style.display = 'block';
+                });
+        }
+        
+        function renderSkills(skills) {
+            const tbody = document.getElementById('skillsTable').querySelector('tbody');
+            const levelMap = { 'BEGINNER': '初级', 'INTERMEDIATE': '中级', 'ADVANCED': '高级' };
+            const badgeMap = { 'BEGINNER': 'badge-beginner', 'INTERMEDIATE': 'badge-intermediate', 'ADVANCED': 'badge-advanced' };
+            tbody.innerHTML = skills.map(s => `
+                <tr>
+                    <td>${s.skillName}</td>
+                    <td><span class="badge ${badgeMap[s.proficiencyLevel] || ''}">${levelMap[s.proficiencyLevel] || s.proficiencyLevel}</span></td>
+                    <td>${s.acquiredDate || '-'}</td>
+                    <td>
+                        <button class="btn btn-edit" onclick="editSkill(${s.id}, '${s.skillId}', '${s.proficiencyLevel}', '${s.acquiredDate || ''}')">编辑</button>
+                        <button class="btn btn-delete" onclick="deleteSkill(${s.id})">删除</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+        
+        function renderTrainings(trainings) {
+            const tbody = document.getElementById('trainingsTable').querySelector('tbody');
+            tbody.innerHTML = trainings.map(t => `
+                <tr>
+                    <td>${t.trainingName}</td>
+                    <td>${t.trainingDescription || '-'}</td>
+                    <td>${t.startDate || '-'}</td>
+                    <td>${t.endDate || '-'}</td>
+                    <td>${t.location || '-'}</td>
+                    <td>${t.score != null ? t.score : '-'}</td>
+                    <td>${t.result === 'PASS' ? '通过' : '未通过'}</td>
+                    <td>
+                        <button class="btn btn-edit" onclick="editTraining(${t.id}, ${t.trainingId}, '${t.result}', ${t.score || 0})">编辑</button>
+                        <button class="btn btn-delete" onclick="deleteTraining(${t.id})">删除</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+        
+        // 技能操作
+        function loadSkillOptions() {
+            fetch('/api/employee-profile/skill-options')
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('skillSelect').innerHTML = data.data.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+                });
+        }
+        
+        function showSkillModal() { document.getElementById('skillId').value = ''; document.getElementById('skillForm').reset(); document.getElementById('skillModalTitle').textContent = '添加技能'; document.getElementById('skillModal').classList.add('show'); }
+        function hideSkillModal() { document.getElementById('skillModal').classList.remove('show'); }
+        
+        function editSkill(id, skillId, level, date) {
+            document.getElementById('skillId').value = id;
+            document.getElementById('skillSelect').value = skillId;
+            document.getElementById('proficiencyLevel').value = level;
+            document.getElementById('acquiredDate').value = date;
+            document.getElementById('skillModalTitle').textContent = '编辑技能';
+            document.getElementById('skillModal').classList.add('show');
+        }
+        
+        function deleteSkill(id) {
+            if (confirm('确定要删除该技能吗？')) {
+                fetch('/api/employee-profile/skills/' + id, { method: 'DELETE' })
+                    .then(() => loadProfile());
+            }
+        }
+        
+        document.getElementById('skillForm').onsubmit = function(e) {
+            e.preventDefault();
+            const id = document.getElementById('skillId').value;
+            const data = {
+                employeeId: currentEmployeeId,
+                skillId: parseInt(document.getElementById('skillSelect').value),
+                proficiencyLevel: document.getElementById('proficiencyLevel').value,
+                acquiredDate: document.getElementById('acquiredDate').value || null
+            };
+            const method = id ? 'PUT' : 'POST';
+            const url = id ? '/api/employee-profile/skills/' + id : '/api/employee-profile/skills';
+            fetch(url, { method, headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) })
+                .then(res => res.json()).then(d => { hideSkillModal(); loadProfile(); });
+        };
+        
+        // 培训操作
+        function loadTrainingOptions() {
+            fetch('/api/employee-profile/training-options')
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('trainingSelect').innerHTML = data.data.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+                });
+        }
+        
+        function showTrainingModal() { document.getElementById('trainingRecordId').value = ''; document.getElementById('trainingForm').reset(); document.getElementById('trainingModalTitle').textContent = '添加培训记录'; document.getElementById('trainingModal').classList.add('show'); }
+        function hideTrainingModal() { document.getElementById('trainingModal').classList.remove('show'); }
+        
+        function editTraining(id, trainingId, result, score) {
+            document.getElementById('trainingRecordId').value = id;
+            document.getElementById('trainingSelect').value = trainingId;
+            document.getElementById('trainingResult').value = result;
+            document.getElementById('trainingScore').value = score;
+            document.getElementById('trainingModalTitle').textContent = '编辑培训记录';
+            document.getElementById('trainingModal').classList.add('show');
+        }
+        
+        function deleteTraining(id) {
+            if (confirm('确定要删除该培训记录吗？')) {
+                fetch('/api/employee-profile/trainings/' + id, { method: 'DELETE' })
+                    .then(() => loadProfile());
+            }
+        }
+        
+        document.getElementById('trainingForm').onsubmit = function(e) {
+            e.preventDefault();
+            const id = document.getElementById('trainingRecordId').value;
+            const data = {
+                employeeId: currentEmployeeId,
+                trainingId: parseInt(document.getElementById('trainingSelect').value),
+                result: document.getElementById('trainingResult').value,
+                score: parseInt(document.getElementById('trainingScore').value) || null
+            };
+            const method = id ? 'PUT' : 'POST';
+            const url = id ? '/api/employee-profile/trainings/' + id : '/api/employee-profile/trainings';
+            fetch(url, { method, headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) })
+                .then(res => res.json()).then(d => { hideTrainingModal(); loadProfile(); });
+        };
+        
+        loadSkillOptions();
+        loadTrainingOptions();
+    </script>
+</body>
+</html>

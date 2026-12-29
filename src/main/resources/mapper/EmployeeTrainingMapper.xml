@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hr.hr_system.mapper.EmployeeTrainingMapper">
+    <resultMap id="employeeTrainingMap" type="com.hr.hr_system.entity.EmployeeTraining">
+        <id property="id" column="id"/>
+        <result property="employeeId" column="employee_id"/>
+        <result property="trainingId" column="training_id"/>
+        <result property="result" column="result"/>
+        <result property="score" column="score"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="employeeName" column="employee_name"/>
+        <result property="trainingName" column="training_name"/>
+        <result property="trainingDescription" column="training_description"/>
+        <result property="startDate" column="start_date"/>
+        <result property="endDate" column="end_date"/>
+        <result property="location" column="location"/>
+    </resultMap>
+    
+    <select id="findAll" resultMap="employeeTrainingMap">
+        SELECT et.*, e.name as employee_name, t.name as training_name 
+        FROM employee_training et 
+        LEFT JOIN employee e ON et.employee_id = e.id 
+        LEFT JOIN training t ON et.training_id = t.id 
+        ORDER BY et.id
+    </select>
+    
+    <select id="findByEmployeeId" resultMap="employeeTrainingMap">
+        SELECT et.*, e.name as employee_name, t.name as training_name, t.description as training_description, t.start_date, t.end_date, t.location
+        FROM employee_training et 
+        LEFT JOIN employee e ON et.employee_id = e.id 
+        LEFT JOIN training t ON et.training_id = t.id 
+        WHERE et.employee_id = #{employeeId}
+        ORDER BY et.id
+    </select>
+    
+    <select id="findByTrainingId" resultMap="employeeTrainingMap">
+        SELECT et.*, e.name as employee_name, t.name as training_name 
+        FROM employee_training et 
+        LEFT JOIN employee e ON et.employee_id = e.id 
+        LEFT JOIN training t ON et.training_id = t.id 
+        WHERE et.training_id = #{trainingId}
+        ORDER BY et.id
+    </select>
+    
+    <select id="findById" resultMap="employeeTrainingMap">
+        SELECT et.*, e.name as employee_name, t.name as training_name 
+        FROM employee_training et 
+        LEFT JOIN employee e ON et.employee_id = e.id 
+        LEFT JOIN training t ON et.training_id = t.id 
+        WHERE et.id = #{id}
+    </select>
+    
+    <insert id="insert" parameterType="com.hr.hr_system.entity.EmployeeTraining">
+        INSERT INTO employee_training (employee_id, training_id, result, score) 
+        VALUES (#{employeeId}, #{trainingId}, #{result}, #{score})
+    </insert>
+    
+    <update id="update" parameterType="com.hr.hr_system.entity.EmployeeTraining">
+        UPDATE employee_training SET result = #{result}, score = #{score} WHERE id = #{id}
+    </update>
+    
+    <delete id="delete">
+        DELETE FROM employee_training WHERE id = #{id}
+    </delete>
+</mapper>

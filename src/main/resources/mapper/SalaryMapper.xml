@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hr.hr_system.mapper.SalaryMapper">
+    <resultMap id="salaryMap" type="com.hr.hr_system.entity.Salary">
+        <id property="id" column="id"/>
+        <result property="employeeId" column="employee_id"/>
+        <result property="salaryMonth" column="salary_month"/>
+        <result property="baseSalary" column="base_salary"/>
+        <result property="bonus" column="bonus"/>
+        <result property="deduction" column="deduction"/>
+        <result property="fine" column="fine"/>
+        <result property="netSalary" column="net_salary"/>
+        <result property="status" column="status"/>
+        <result property="approverId" column="approver_id"/>
+        <result property="approveTime" column="approve_time"/>
+        <result property="paidTime" column="paid_time"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+        <result property="employeeName" column="employee_name"/>
+        <result property="approverName" column="approver_name"/>
+    </resultMap>
+    
+    <select id="findAll" resultMap="salaryMap">
+        SELECT s.*, e.name as employee_name, ap.name as approver_name 
+        FROM salary s 
+        LEFT JOIN employee e ON s.employee_id = e.id 
+        LEFT JOIN employee ap ON s.approver_id = ap.id 
+        ORDER BY s.salary_month DESC, s.id
+    </select>
+    
+    <select id="findByEmployeeId" resultMap="salaryMap">
+        SELECT s.*, e.name as employee_name, ap.name as approver_name 
+        FROM salary s 
+        LEFT JOIN employee e ON s.employee_id = e.id 
+        LEFT JOIN employee ap ON s.approver_id = ap.id 
+        WHERE s.employee_id = #{employeeId}
+        ORDER BY s.salary_month DESC, s.id
+    </select>
+    
+    <select id="findByMonth" resultMap="salaryMap">
+        SELECT s.*, e.name as employee_name, ap.name as approver_name 
+        FROM salary s 
+        LEFT JOIN employee e ON s.employee_id = e.id 
+        LEFT JOIN employee ap ON s.approver_id = ap.id 
+        WHERE DATE_FORMAT(s.salary_month, '%Y-%m') = DATE_FORMAT(#{salaryMonth}, '%Y-%m')
+        ORDER BY s.id
+    </select>
+    
+    <select id="findByStatus" resultMap="salaryMap">
+        SELECT s.*, e.name as employee_name, ap.name as approver_name 
+        FROM salary s 
+        LEFT JOIN employee e ON s.employee_id = e.id 
+        LEFT JOIN employee ap ON s.approver_id = ap.id 
+        WHERE s.status = #{status}
+        ORDER BY s.salary_month DESC, s.id
+    </select>
+    
+    <select id="findById" resultMap="salaryMap">
+        SELECT s.*, e.name as employee_name, ap.name as approver_name 
+        FROM salary s 
+        LEFT JOIN employee e ON s.employee_id = e.id 
+        LEFT JOIN employee ap ON s.approver_id = ap.id 
+        WHERE s.id = #{id}
+    </select>
+    
+    <select id="findByEmployeeIdAndMonth" resultMap="salaryMap">
+        SELECT s.*, e.name as employee_name, ap.name as approver_name 
+        FROM salary s 
+        LEFT JOIN employee e ON s.employee_id = e.id 
+        LEFT JOIN employee ap ON s.approver_id = ap.id 
+        WHERE s.employee_id = #{employeeId} AND DATE_FORMAT(s.salary_month, '%Y-%m') = DATE_FORMAT(#{salaryMonth}, '%Y-%m')
+    </select>
+    
+    <insert id="insert" parameterType="com.hr.hr_system.entity.Salary">
+        INSERT INTO salary (employee_id, salary_month, base_salary, bonus, deduction, fine, net_salary, status, approver_id, approve_time, paid_time) 
+        VALUES (#{employeeId}, #{salaryMonth}, #{baseSalary}, #{bonus}, #{deduction}, #{fine}, #{netSalary}, #{status}, #{approverId}, #{approveTime}, #{paidTime})
+    </insert>
+    
+    <update id="update" parameterType="com.hr.hr_system.entity.Salary">
+        UPDATE salary 
+        SET base_salary = #{baseSalary}, bonus = #{bonus}, deduction = #{deduction}, fine = #{fine}, 
+            net_salary = #{netSalary}, status = #{status}, approver_id = #{approverId}, 
+            approve_time = #{approveTime}, paid_time = #{paidTime}
+        WHERE id = #{id}
+    </update>
+    
+    <delete id="delete">
+        DELETE FROM salary WHERE id = #{id}
+    </delete>
+    
+    <select id="countByStatus" resultType="int">
+        SELECT COUNT(*) FROM salary WHERE status = #{status}
+    </select>
+</mapper>
