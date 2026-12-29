@@ -57,6 +57,7 @@ public class SecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/", "/login", "/register", "/error", "/css/**", "/js/**",
+                    "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**",
                     "/api/users/login", "/api/users/register").permitAll()
                 .requestMatchers("/api/**").authenticated()
                 .anyRequest().authenticated()

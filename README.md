@@ -83,6 +83,12 @@ macOS / Linux：
 
 访问 `http://localhost:8080`。
 
+启动后可通过以下地址查看 Swagger UI 接口文档：
+
+```text
+http://localhost:8080/swagger-ui.html
+```
+
 ## 测试与构建
 
 ```powershell
@@ -91,6 +97,8 @@ macOS / Linux：
 ```
 
 测试配置使用 H2 内存数据库，不需要本机安装 MySQL。GitHub Actions 会自动运行同样的测试与构建。
+
+当前包含 22 个自动化测试，覆盖员工权限与离职状态、考勤签到与缺勤处理、工资计算与发布、用户注册、角色映射、接口权限和 CSRF 校验。
 
 ## 数据初始化
 
@@ -103,6 +111,7 @@ macOS / Linux：
 - 数据库密码只从 `DB_PASSWORD` 读取。
 - API 写操作启用 CSRF 校验，前端请求通过 `X-XSRF-TOKEN` 请求头携带令牌。
 - 所有业务页面与接口默认要求登录，仅登录、注册和静态资源公开。
+- Swagger UI 与 OpenAPI JSON 仅用于接口文档展示。
 - 服务端异常日志保留详细堆栈，但接口只返回通用错误信息。
 
 ## 后续改进方向
