@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS employee (
     INDEX idx_level_id (level_id),
     INDEX idx_department_id (department_id),
     INDEX idx_group_id (group_id),
-    INDEX idx_status (status),
+    INDEX idx_employee_status (status),
     FOREIGN KEY (level_id) REFERENCES employee_level(id),
     FOREIGN KEY (department_id) REFERENCES department(id),
     FOREIGN KEY (group_id) REFERENCES employee_group(id)
@@ -120,7 +120,7 @@ CREATE TABLE IF NOT EXISTS attendance (
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     INDEX idx_employee_id_date (employee_id, attendance_date),
     INDEX idx_attendance_date (attendance_date),
-    INDEX idx_status (status),
+    INDEX idx_attendance_status (status),
     UNIQUE KEY uk_employee_attendance_date (employee_id, attendance_date),
     FOREIGN KEY (employee_id) REFERENCES employee(id),
     FOREIGN KEY (type_id) REFERENCES attendance_type(id),
@@ -145,7 +145,7 @@ CREATE TABLE IF NOT EXISTS salary (
     UNIQUE KEY uk_employee_month (employee_id, salary_month),
     INDEX idx_employee_id (employee_id),
     INDEX idx_salary_month (salary_month),
-    INDEX idx_status (status),
+    INDEX idx_salary_status (status),
     FOREIGN KEY (employee_id) REFERENCES employee(id),
     FOREIGN KEY (approver_id) REFERENCES employee(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='工资表';

@@ -17,6 +17,14 @@
 
 Java 17 · Spring Boot 3.5 · Spring Security · MyBatis · MySQL 8 · Thymeleaf · Maven
 
+## 页面与接口文档
+
+![登录页面](docs/screenshots/login.png)
+
+![员工管理](docs/screenshots/employees.png)
+
+![Swagger UI 接口文档](docs/screenshots/swagger.png)
+
 ## 模块
 
 ```text
